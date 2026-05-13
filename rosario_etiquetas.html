@@ -1,0 +1,314 @@
+
+<style>
+  #app { font-family: var(--font-sans); padding: 1rem 0; }
+  h2 { font-size: 18px; font-weight: 500; color: var(--color-text-primary); margin: 0 0 4px; }
+  p { font-size: 14px; color: var(--color-text-secondary); margin: 0 0 12px; line-height: 1.5; }
+  .btn { padding: 8px 18px; border: 0.5px solid var(--color-border-secondary); border-radius: var(--border-radius-md); background: var(--color-background-primary); color: var(--color-text-primary); font-size: 13px; cursor: pointer; margin: 3px; transition: background 0.15s; }
+  .btn:hover { background: var(--color-background-secondary); }
+  .btn-primary { background: #3C3489; color: #EEEDFE; border-color: #3C3489; }
+  .btn-primary:hover { background: #26215C; }
+  .tag-bank { display: flex; flex-wrap: wrap; gap: 6px; margin: 10px 0 16px; min-height: 38px; }
+  .tag { display: inline-block; padding: 5px 11px; border-radius: var(--border-radius-md); border: 0.5px solid var(--color-border-secondary); background: var(--color-background-primary); color: var(--color-text-primary); font-size: 12px; cursor: grab; user-select: none; transition: opacity 0.15s; white-space: nowrap; }
+  .tag.used { opacity: 0.3; cursor: default; pointer-events: none; }
+  .tag.purple { border-color: #7F77DD; background: #EEEDFE; color: #3C3489; }
+  .tag.teal { border-color: #1D9E75; background: #E1F5EE; color: #0F6E56; }
+  .tag.amber { border-color: #BA7517; background: #FAEEDA; color: #633806; }
+  .tag.coral { border-color: #D85A30; background: #FAECE7; color: #712B13; }
+  .drop-zone { min-width: 100px; min-height: 24px; border: 1.5px dashed #B4B2A9; border-radius: var(--border-radius-md); padding: 3px 8px; font-size: 11px; color: var(--color-text-tertiary); display: inline-flex; align-items: center; justify-content: center; cursor: pointer; transition: border-color 0.15s, background 0.15s; background: transparent; vertical-align: middle; white-space: nowrap; }
+  .drop-zone.hover { border-color: #7F77DD; background: #EEEDFE; }
+  .drop-zone.filled { border-style: solid; color: var(--color-text-primary); font-size: 11px; font-weight: 500; }
+  .drop-zone.correct { border-color: #639922; background: #EAF3DE; color: #27500A; }
+  .drop-zone.wrong { border-color: #A32D2D; background: #FCEBEB; color: #501313; }
+  svg { display: block; margin: 0 auto; }
+  .score-bar { display: flex; align-items: center; gap: 10px; margin: 10px 0; }
+  .score-num { font-size: 22px; font-weight: 500; color: #534AB7; }
+  .msg { font-size: 14px; color: var(--color-text-secondary); }
+</style>
+
+<h2>📿 ¿Cómo se reza el Rosario?</h2>
+<p>Arrastra cada etiqueta al lugar correcto del rosario. Haz clic en una etiqueta del banco y luego en el espacio donde va.</p>
+
+<div class="tag-bank" id="tag-bank"></div>
+
+<svg id="rosario-svg" viewBox="0 0 500 560" width="100%" xmlns="http://www.w3.org/2000/svg">
+  <!-- Cruz -->
+  <line x1="250" y1="520" x2="250" y2="480" stroke="#888" stroke-width="2"/>
+  <line x1="238" y1="510" x2="262" y2="510" stroke="#888" stroke-width="2"/>
+  <circle cx="250" cy="475" r="5" fill="#534AB7"/>
+  <!-- Cadena inferior (cola) -->
+  <path d="M250,470 L250,440" stroke="#aaa" stroke-width="1.5" fill="none"/>
+  <circle cx="250" cy="437" r="4" fill="#888"/>
+  <path d="M250,433 L250,418" stroke="#aaa" stroke-width="1.5" fill="none"/>
+  <circle cx="250" cy="415" r="4" fill="#888"/>
+  <path d="M250,411 L250,396" stroke="#aaa" stroke-width="1.5" fill="none"/>
+  <circle cx="250" cy="393" r="4" fill="#888"/>
+  <!-- Gloria inicio -->
+  <path d="M250,389 L250,374" stroke="#aaa" stroke-width="1.5" fill="none"/>
+  <circle cx="250" cy="371" r="6" fill="#534AB7"/>
+  <!-- 3 Ave Marias cola -->
+  <path d="M250,365 L250,350" stroke="#aaa" stroke-width="1.5" fill="none"/>
+  <circle cx="250" cy="347" r="4" fill="#888"/>
+  <path d="M250,343 L250,328" stroke="#aaa" stroke-width="1.5" fill="none"/>
+  <circle cx="250" cy="325" r="4" fill="#888"/>
+  <path d="M250,321 L250,306" stroke="#aaa" stroke-width="1.5" fill="none"/>
+  <circle cx="250" cy="303" r="4" fill="#888"/>
+  <!-- Padre Nuestro + entrada al círculo -->
+  <path d="M250,299 L250,284" stroke="#aaa" stroke-width="1.5" fill="none"/>
+  <circle cx="250" cy="281" r="7" fill="#1D9E75"/>
+
+  <!-- CÍRCULO del rosario: 5 secciones de 10 Ave Marías + separadores -->
+  <!-- Usamos un path circular. Cuentas distribuidas en el círculo. Radio ~120, centro 250,170 -->
+
+  <!-- Segmento 1: Misterio 1, 10 Ave Marías, Gloria (parte derecha-baja) -->
+  <!-- Perlas del círculo: distribuidas con angulos. 0° = arriba, sentido horario -->
+  <!-- Padre Nuestro 1: ángulo 90° (abajo) => (250+120*sin90, 170-120*cos90) = (250+120, 170) = (370,170) wait, vamos a hacer eje correcto -->
+  <!-- Centro (250,165), radio 120. Ángulo desde "abajo" sentido horario -->
+  <!-- Primer misterio a los 90° = (250, 285). Según diagrama eso es la entrada. -->
+  <!-- Distribuimos los 5 grupos de 10 + separadores. ~72° por misterio -->
+
+  <!-- Líneas del círculo (simplificado como arcos SVG) -->
+  <circle cx="250" cy="165" r="120" fill="none" stroke="#ddd" stroke-width="1"/>
+
+  <!-- Las cuentas del círculo: 5 grupos de 10 ave marías + 5 glorias + 5 padre nuestros -->
+  <!-- Ángulos de referencia para los Padre Nuestros (grandes, color verde): 90,162,234,306,18 grados -->
+  <!-- Ave Marías: 10 por sección, pequeñas, intermedias -->
+
+  <!-- Para simplicidad visual, pon las cuentas clave y las drop zones como foreignObject -->
+
+  <!-- PADRE NUESTRO markers en el círculo (radio 120, centro 250,165) -->
+  <!-- Posiciones: ángulo desde arriba en sentido horario -->
+  <!-- Misterio 1 (entrada abajo): 90° => x=250+120*cos(-90+90)... usemos:
+       x = 250 + 120*sin(deg), y = 165 - 120*cos(deg) -->
+  <!-- PN1: 90°: x=250+120=370, y=165 — derecha -->
+  <!-- PN2: 18° (arriba derecha): x=250+120*sin18=250+37=287, y=165-120*cos18=165-114=51 -->
+  <!-- PN3: 306°=−54°: x=250+120*sin(−54)=250−97=153, y=165−120*cos(−54)=165−70.5=94.5 -->
+  <!-- PN4: 234°: x=250+120*sin234=250−97=153, y=165−120*cos234=165+70.5=235.5 -->
+  <!-- PN5: 162°: x=250+120*sin162=250+37=287, y=165−120*cos162=165+114=279 -->
+
+  <!-- Sección 1: PN en (370,165) — 10 aves hacia PN2 -->
+  <circle cx="370" cy="165" r="7" fill="#1D9E75"/>
+  <!-- 10 cuentas entre 90° y 18° (de derecha hacia arriba-derecha) -->
+  <!-- Ángulos intermedios: de 90 hacia 18, 8° pasos (~72/9) -->
+  <circle cx="366" cy="124" r="4" fill="#888"/>
+  <circle cx="354" cy="87" r="4" fill="#888"/>
+  <circle cx="335" cy="56" r="4" fill="#888"/>
+  <circle cx="311" cy="34" r="4" fill="#888"/>
+  <circle cx="282" cy="21" r="4" fill="#888"/>
+
+  <!-- Gloria 1 -->
+  <circle cx="287" cy="51" r="6" fill="#534AB7"/>
+
+  <!-- PN2 en (287,51) aprox -->
+  <circle cx="250" cy="46" r="7" fill="#1D9E75"/>
+  <!-- 10 cuentas entre 18° y 306° (de arriba-der a arriba-izq) -->
+  <circle cx="218" cy="21" r="4" fill="#888"/>
+  <circle cx="188" cy="34" r="4" fill="#888"/>
+  <circle cx="164" cy="56" r="4" fill="#888"/>
+  <circle cx="146" cy="87" r="4" fill="#888"/>
+  <circle cx="133" cy="124" r="4" fill="#888"/>
+
+  <!-- Gloria 2 -->
+  <circle cx="153" cy="94" r="6" fill="#534AB7"/>
+
+  <!-- PN3 en (130,165) -->
+  <circle cx="130" cy="165" r="7" fill="#1D9E75"/>
+  <!-- 10 cuentas entre 306° y 234° (izquierda) -->
+  <circle cx="133" cy="206" r="4" fill="#888"/>
+  <circle cx="146" cy="243" r="4" fill="#888"/>
+  <circle cx="164" cy="274" r="4" fill="#888"/>
+  <circle cx="188" cy="297" r="4" fill="#888"/>
+  <circle cx="218" cy="309" r="4" fill="#888"/>
+
+  <!-- Gloria 3 -->
+  <circle cx="153" cy="236" r="6" fill="#534AB7"/>
+
+  <!-- PN4 en (213,279) aprox -->
+  <circle cx="213" cy="284" r="7" fill="#1D9E75"/>
+  <!-- 10 cuentas entre 234° y 162° (abajo) -->
+  <circle cx="240" cy="283" r="4" fill="#888"/>
+  <circle cx="257" cy="281" r="4" fill="#888"/>
+
+  <!-- Gloria 4 -->
+  <circle cx="287" cy="279" r="6" fill="#534AB7"/>
+
+  <!-- PN5 en (287,279) aprox -->
+  <circle cx="310" cy="263" r="7" fill="#1D9E75"/>
+  <!-- 10 cuentas hacia PN1 -->
+  <circle cx="335" cy="243" r="4" fill="#888"/>
+  <circle cx="355" cy="218" r="4" fill="#888"/>
+  <circle cx="367" cy="193" r="4" fill="#888"/>
+
+  <!-- Gloria 5 -->
+  <circle cx="347" cy="229" r="6" fill="#534AB7"/>
+
+  <!-- ETIQUETAS con foreignObject (drop zones) -->
+  <!-- Zona: Cruz -->
+  <foreignObject x="200" y="525" width="100" height="28">
+    <div xmlns="http://www.w3.org/1999/xhtml" class="drop-zone" id="dz-cruz" data-answer="Cruz" onclick="dropHere(this)" style="width:96px;font-size:10px;">aquí</div>
+  </foreignObject>
+
+  <!-- Zona: 3 Ave Marías -->
+  <foreignObject x="256" y="330" width="115" height="26">
+    <div xmlns="http://www.w3.org/1999/xhtml" class="drop-zone" id="dz-3ave" data-answer="3 Ave Marías" onclick="dropHere(this)" style="width:112px;font-size:10px;">aquí</div>
+  </foreignObject>
+
+  <!-- Zona: Gloria (inicio) -->
+  <foreignObject x="256" y="363" width="90" height="26">
+    <div xmlns="http://www.w3.org/1999/xhtml" class="drop-zone" id="dz-gloria0" data-answer="Gloria" onclick="dropHere(this)" style="width:87px;font-size:10px;">aquí</div>
+  </foreignObject>
+
+  <!-- Zona: Padre Nuestro (entrada) -->
+  <foreignObject x="256" y="273" width="120" height="26">
+    <div xmlns="http://www.w3.org/1999/xhtml" class="drop-zone" id="dz-pn1" data-answer="Padre Nuestro" onclick="dropHere(this)" style="width:117px;font-size:10px;">aquí</div>
+  </foreignObject>
+
+  <!-- Zona: 1er Misterio -->
+  <foreignObject x="375" y="152" width="120" height="26">
+    <div xmlns="http://www.w3.org/1999/xhtml" class="drop-zone" id="dz-m1" data-answer="1er Misterio" onclick="dropHere(this)" style="width:117px;font-size:10px;">aquí</div>
+  </foreignObject>
+
+  <!-- Zona: 10 Ave Marías (sección 1) -->
+  <foreignObject x="375" y="100" width="120" height="26">
+    <div xmlns="http://www.w3.org/1999/xhtml" class="drop-zone" id="dz-10ave1" data-answer="10 Ave Marías" onclick="dropHere(this)" style="width:117px;font-size:10px;">aquí</div>
+  </foreignObject>
+
+  <!-- Zona: 2do Misterio -->
+  <foreignObject x="248" y="18" width="120" height="26">
+    <div xmlns="http://www.w3.org/1999/xhtml" class="drop-zone" id="dz-m2" data-answer="2do Misterio" onclick="dropHere(this)" style="width:117px;font-size:10px;">aquí</div>
+  </foreignObject>
+
+  <!-- Zona: 3er Misterio -->
+  <foreignObject x="2" y="152" width="120" height="26">
+    <div xmlns="http://www.w3.org/1999/xhtml" class="drop-zone" id="dz-m3" data-answer="3er Misterio" onclick="dropHere(this)" style="width:117px;font-size:10px;">aquí</div>
+  </foreignObject>
+
+  <!-- Zona: 4to Misterio -->
+  <foreignObject x="130" y="280" width="120" height="26">
+    <div xmlns="http://www.w3.org/1999/xhtml" class="drop-zone" id="dz-m4" data-answer="4to Misterio" onclick="dropHere(this)" style="width:117px;font-size:10px;">aquí</div>
+  </foreignObject>
+
+  <!-- Zona: 5to Misterio -->
+  <foreignObject x="310" y="260" width="120" height="26">
+    <div xmlns="http://www.w3.org/1999/xhtml" class="drop-zone" id="dz-m5" data-answer="5to Misterio" onclick="dropHere(this)" style="width:117px;font-size:10px;">aquí</div>
+  </foreignObject>
+
+  <!-- Flecha/guía de inicio -->
+  <text x="252" y="458" font-size="10" fill="#888" text-anchor="middle">▲ comienzo</text>
+
+  <!-- Leyenda -->
+  <circle cx="30" cy="420" r="6" fill="#1D9E75"/>
+  <text x="40" y="424" font-size="11" fill="#444">Padre Nuestro</text>
+  <circle cx="30" cy="440" r="6" fill="#534AB7"/>
+  <text x="40" y="444" font-size="11" fill="#444">Gloria</text>
+  <circle cx="30" cy="460" r="4" fill="#888"/>
+  <text x="40" y="464" font-size="11" fill="#444">Ave María</text>
+</svg>
+
+<div style="margin-top:10px; display:flex; align-items:center; gap:10px; flex-wrap:wrap;">
+  <button class="btn btn-primary" onclick="checkAll()">Revisar respuestas ✓</button>
+  <button class="btn" onclick="resetAll()">Reiniciar</button>
+  <span id="score-display" class="msg"></span>
+</div>
+
+<script>
+const TAGS = [
+  { label: 'Cruz', color: 'coral' },
+  { label: '3 Ave Marías', color: 'teal' },
+  { label: 'Gloria', color: 'purple' },
+  { label: 'Padre Nuestro', color: 'teal' },
+  { label: '1er Misterio', color: 'amber' },
+  { label: '10 Ave Marías', color: 'teal' },
+  { label: '2do Misterio', color: 'amber' },
+  { label: '3er Misterio', color: 'amber' },
+  { label: '4to Misterio', color: 'amber' },
+  { label: '5to Misterio', color: 'amber' },
+];
+
+let selected = null;
+let placed = {};
+let checked = false;
+
+function renderBank() {
+  const bank = document.getElementById('tag-bank');
+  bank.innerHTML = '';
+  TAGS.forEach(t => {
+    const el = document.createElement('span');
+    el.className = 'tag ' + t.color + (placed[t.label] ? ' used' : '');
+    el.textContent = t.label;
+    el.dataset.label = t.label;
+    if (!placed[t.label]) {
+      el.onclick = () => selectTag(t.label, el);
+    }
+    if (selected === t.label) el.style.outline = '2px solid #7F77DD';
+    bank.appendChild(el);
+  });
+}
+
+function selectTag(label, el) {
+  selected = (selected === label) ? null : label;
+  renderBank();
+}
+
+function dropHere(zone) {
+  if (checked) return;
+  if (!selected) {
+    if (zone.dataset.placed) {
+      const old = zone.dataset.placed;
+      delete placed[old];
+      zone.textContent = 'aquí';
+      zone.className = 'drop-zone';
+      delete zone.dataset.placed;
+      renderBank();
+    }
+    return;
+  }
+  if (zone.dataset.placed) {
+    const old = zone.dataset.placed;
+    delete placed[old];
+  }
+  zone.textContent = selected;
+  zone.className = 'drop-zone filled';
+  zone.dataset.placed = selected;
+  placed[selected] = zone.id;
+  selected = null;
+  renderBank();
+}
+
+document.querySelectorAll('.drop-zone').forEach(z => {
+  z.addEventListener('dragover', e => { e.preventDefault(); z.classList.add('hover'); });
+  z.addEventListener('dragleave', () => z.classList.remove('hover'));
+});
+
+function checkAll() {
+  checked = true;
+  let correct = 0;
+  const total = document.querySelectorAll('.drop-zone').length;
+  document.querySelectorAll('.drop-zone').forEach(z => {
+    const ans = z.dataset.answer;
+    const placed_val = z.dataset.placed;
+    if (!placed_val) { z.className = 'drop-zone wrong'; z.textContent = '✗'; return; }
+    if (placed_val === ans) { z.className = 'drop-zone correct'; correct++; }
+    else { z.className = 'drop-zone wrong'; }
+  });
+  const pct = Math.round((correct / total) * 100);
+  let msg = '';
+  if (pct === 100) msg = '🏆 ¡Perfecta! ¡Conoces el Rosario muy bien!';
+  else if (pct >= 70) msg = '🌟 ¡Muy bien! Casi lo tienes todo.';
+  else if (pct >= 40) msg = '🌸 Buen intento, sigue practicando.';
+  else msg = '📿 Revisa el diagrama y vuelve a intentarlo.';
+  document.getElementById('score-display').textContent = correct + '/' + total + ' correctas — ' + msg;
+}
+
+function resetAll() {
+  checked = false; selected = null; placed = {};
+  document.querySelectorAll('.drop-zone').forEach(z => {
+    z.className = 'drop-zone';
+    z.textContent = 'aquí';
+    delete z.dataset.placed;
+  });
+  document.getElementById('score-display').textContent = '';
+  renderBank();
+}
+
+renderBank();
+</script>
